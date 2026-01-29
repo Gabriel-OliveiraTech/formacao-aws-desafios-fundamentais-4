@@ -1,5 +1,9 @@
 #!/usr/bin/env bash
+
 set -euo pipefail
+
+. ligar-bia-dev-porteiro.sh
+. parar-bia-dev-porteiro.sh
 
 # ===== ARGUMENTOS =====
 EC2_NAME="$1"     # Tag Name da EC2 (porteiro)
@@ -7,6 +11,8 @@ RDS_NAME="$2"     # DB Identifier do RDS
 LOCAL_PORT=5433
 REMOTE_PORT=5432
 # =====================
+
+ligar_bia_dev_porteiro "$EC2_NAME"
 
 if [[ -z "${EC2_NAME:-}" || -z "${RDS_NAME:-}" ]]; then
   echo "Uso: $0 <nome-ec2> <nome-rds>"
@@ -48,8 +54,14 @@ fi
 
 echo "RDS endpoint: $RDS_ENDPOINT"
 
+
+echo "================================================================"
 echo "Abrindo túnel SSM:"
 echo "  localhost:${LOCAL_PORT} → ${RDS_ENDPOINT}:${REMOTE_PORT}"
+echo "================================================================"
+
+
+sleep 60
 
 aws ssm start-session \
   --region "$REGION" \
@@ -57,3 +69,4 @@ aws ssm start-session \
   --document-name "AWS-StartPortForwardingSessionToRemoteHost" \
   --parameters "host=$RDS_ENDPOINT,portNumber=$REMOTE_PORT,localPortNumber=$LOCAL_PORT"
 
+parar_bia_dev_porteiro "$EC2_NAME" 
